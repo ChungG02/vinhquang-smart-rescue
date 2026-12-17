@@ -20,11 +20,18 @@
       "migrations_dir": "migrations"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "RESCUE_MEDIA",
+      "bucket_name": "vinhquang-smart-rescue-media"
+    }
+  ],
   "vars": {
     "DEMO_MODE": "true",
     "ADMIN_USER": "admin",
-    "HOTLINE": "",
+    "HOTLINE": "0912.255.656",
     "TILE_URL": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    "TILE_ATTRIBUTION": "© OpenStreetMap contributors"
+    "TILE_ATTRIBUTION": "© OpenStreetMap contributors",
+    "SLA_MINUTES": "5"
   }
 }

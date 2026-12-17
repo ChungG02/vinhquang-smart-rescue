@@ -1,0 +1,5 @@
+export const LOCATION_MAX_AGE=8*3600000;
+export function distanceKm(a,b){const d=Math.PI/180,lat=(b.latitude-a.latitude)*d,lon=(b.longitude-a.longitude)*d;const h=Math.sin(lat/2)**2+Math.cos(a.latitude*d)*Math.cos(b.latitude*d)*Math.sin(lon/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,h))));}
+export function rankedTeams(teams,point,at=Date.now()){if(!point)return [];return teams.filter(t=>t.active&&!t.busy&&Number.isFinite(t.latitude)&&Number.isFinite(t.longitude)&&Number.isFinite(t.locationAt)&&t.locationAt<=at&&at-t.locationAt<=LOCATION_MAX_AGE).map(t=>({...t,distance:distanceKm(t,point)})).sort((a,b)=>a.distance-b.distance||a.name.localeCompare(b.name));}
+export function overdue(rows,minutes,at=Date.now()){return rows.filter(r=>r.status==='pending'&&at-r.createdAt>=minutes*60000);}
+export function newPending(previous,rows){const current=new Set(rows.filter(r=>r.status==='pending').map(r=>r.id));return {current,newIds:previous===null?[]:[...current].filter(id=>!previous.has(id))};}

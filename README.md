@@ -1,74 +1,66 @@
-# Vinh Quang Smart Rescue — v0.1.0
+# Vinh Quang Smart Rescue — v1.0.0
 
-Giai đoạn 1: hệ thống độc lập nhận và điều phối cứu hộ, với Customer Rescue UI, Staff Dashboard, API Hono và D1 thực. Link demo khách hàng `/`, Dashboard `/dashboard`. Hai giao diện bám bố cục mẫu: đỏ cho khách hàng, xanh navy cho Dashboard, 5 thẻ thống kê, danh sách + bản đồ. Không dùng ảnh mẫu để giả lập bản đồ/số liệu; dữ liệu lấy từ yêu cầu thực trong database demo.
+Hệ thống cứu hộ ô tô độc lập, gồm giao diện khách hàng trên website Vinh Quang, API Hono, D1, R2 private và Dashboard React. Bản nâng cấp giai đoạn 2 giữ các bản sửa UI/GPS/điều phối đã chạy ở giai đoạn 1.
 
-## 1. Khởi tạo (Windows / PowerShell)
+## Nâng cấp từ v0.1 (Windows)
 
-Yêu cầu Node >=22.12, pnpm, Cloudflare account. Giải nén vào thư mục riêng `D:\PAT\vinhquang-smart-rescue` (không chép đè repo Vinh Quang).
+Bản patch dựa trên `ChungG02/vinhquang-smart-rescue` nhánh `develop/v0.1` commit `2f4d5a0484bf97943c8168bad16674bb2a3b1b24` và `ChungG02/vinh-quang-motors` nhánh `main` commit `a525bb40f751a4e6b32f1c20cda03051c6434d7e`. Hai ZIP chỉ chứa file mới hoặc thay đổi, không chứa `.dev.vars`, lockfile hay dữ liệu cá nhân. Không tạo lại D1.
 
-```powershell
-pnpm install
-pnpm exec wrangler login
-pnpm exec wrangler d1 create vinhquang-smart-rescue-db
-```
-
-Copy **database_id** được Cloudflare trả về vào `wrangler.jsonc`, thay `REPLACE_WITH_D1_DATABASE_ID`. Không tạo DB lần thứ hai nếu đã có. Database này là DB demo riêng, tuyệt đối không dùng database EmDash. Chưa cần tạo R2 ở giai đoạn 1, vì ảnh sự cố thuộc giai đoạn 2.
+1. Tạo nhánh `develop/v1.0` từ `develop/v0.1` của Smart Rescue. Giải nén patch Smart Rescue vào thư mục gốc. Giữ `DEMO_MODE=true`.
+2. Tạo R2 bucket private `vinhquang-smart-rescue-media` trên Cloudflare Dashboard (nếu đã có thì dùng lại). Có thể dùng `pnpm exec wrangler r2 bucket create vinhquang-smart-rescue-media`; nếu CLI thêm binding tự động, chỉ giữ `RESCUE_MEDIA` trỏ tới bucket này. Không bật public development URL hoặc custom domain public. Binding đã có trong patch. `HOTLINE` để trống nếu chưa có số cứu hộ được xác nhận. `SLA_MINUTES=5` là ngưỡng cảnh báo đề xuất, chỉnh theo vận hành.
+3. Trong project Smart Rescue:
 
 ```powershell
-Copy-Item .dev.vars.example .dev.vars
-```
-
-Đặt `ADMIN_PASSWORD` dài >=16 ký tự, `RESCUE_PROXY_SECRET` ngẫu nhiên >=32 ký tự (không dùng chuỗi mẫu). `ADMIN_USER` mặc định `admin`. Không commit `.dev.vars` hoặc token. Có thể tạo secret random bằng `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
-
-```powershell
-pnpm run db:local
 pnpm test
-pnpm run build
-pnpm run check:worker
-pnpm run dev
-```
-
-Customer demo `http://localhost:8788/`, Dashboard `http://localhost:8788/dashboard`. Dev dùng D1 local. `pnpm run dev` build frontend trước khi khởi động Wrangler; nếu sửa JSX/CSS, dừng và chạy lại. Khi `pnpm install` thành công, commit `pnpm-lock.yaml`.
-
-## 2. Thử luồng nghiệp vụ
-
-1. Đăng nhập Dashboard với `admin` và mật khẩu local. Vào Đội cứu hộ, tạo một đội với số điện thoại công việc **dữ liệu demo**. Có thể tạo tài khoản dispatcher tại Cài đặt.
-2. Mở cửa sổ riêng tới `/`, nhấn nút CỨU HỘ 24/7. Cho phép GPS hoặc chọn điểm trên bản đồ và nhập địa chỉ/mốc nhận biết. Không sử dụng tọa độ/số điện thoại thật khi thử.
-3. Chọn sự cố, nhập số thử nghiệm, xác nhận đồng ý chia sẻ dữ liệu, gửi. Mã CH được tạo từ dữ liệu thật, không phải số cố định trong ảnh mẫu.
-4. Dashboard tự làm mới khoảng 5 giây. Chọn yêu cầu, chọn đội, ETA tùy chọn (nhân viên nhập), nhấn Tiếp nhận & phân công.
-5. Cập nhật Đang di chuyển, Đã đến, Hoàn thành. Popup theo dõi tự cập nhật khoảng 6 giây; khi tab ẩn giảm polling, khi terminal/đóng popup thì dừng. Nhân viên có thể mở Google Maps chỉ đường theo tọa độ hoặc gọi số khách qua `tel:`. Không thực hiện cuộc gọi thật trong demo.
-6. Chọn yêu cầu đã hoàn thành để xem lịch sử. Khách có thể hủy khi trạng thái pending; sau khi tiếp nhận, liên hệ nhân viên. Refresh tab giữ token theo dõi trong sessionStorage, đóng tab có thể mất token (tracking link đa thiết bị thuộc giai đoạn 2).
-7. Chạy thêm test từ chối GPS, GPS sai số lớn, kéo ghim, gửi hai lần, sai token, hai điều phối viên tranh tiếp nhận. Không phải luồng cứu hộ thật.
-
-## 3. Deploy link demo độc lập
-
-Giữ `DEMO_MODE` là `true`. Tạo secrets Worker mới (khác CMS, khác Auto Web Testing):
-
-```powershell
 pnpm run db:remote
-pnpm exec wrangler secret put ADMIN_PASSWORD
-pnpm exec wrangler secret put RESCUE_PROXY_SECRET
 pnpm run deploy
 ```
 
-Nếu Worker chưa tồn tại, Wrangler có thể hỏi tạo; hoặc deploy ban đầu với secrets chưa cấu hình, API ghi/đăng nhập fail closed, sau đó put secrets. Dùng URL **thực tế** Wrangler in ra; dự kiến `https://vinhquang-smart-rescue.<workers-subdomain>.workers.dev` và `/dashboard`. Không dùng `pnpm deploy` (xung đột lệnh tích hợp pnpm). Chỉ chia sẻ tài khoản test qua kênh riêng. Không gửi secret vào chat hoặc commit Git.
+Migration `0002_smart_features.sql` chỉ thêm 3 cột đội và 3 bảng mới; không xóa yêu cầu, đội hoặc lịch sử cũ. Dùng `pnpm run db:local` trước `pnpm run dev` nếu test Local. Không cần đổi secrets hay cài dependencies mới nếu đang sử dụng lockfile hiện tại. Nếu secrets trước đó đã bị lộ, thay mới cả mật khẩu và proxy secret, đồng bộ proxy secret giữa 2 Worker, rồi đăng nhập lại.
 
-Demo không yêu cầu API key bản đồ, mặc định OSM standard tile chỉ dành cho thử nghiệm tương tác lưu lượng thấp, có attribution; tuân thủ https://operations.osmfoundation.org/policies/tiles/. Không bulk download/prefetch. Khi đưa vào vận hành thật, cấu hình tile provider có điều khoản phù hợp và đánh giá việc chia sẻ viewport vị trí với nhà cung cấp. Không sử dụng public Nominatim để tra dữ liệu riêng tư. Địa chỉ giai đoạn 1 do khách xác nhận thủ công; tọa độ là dữ liệu từ GPS hoặc điểm người dùng chọn.
+4. Khi `/api/health` của Smart Rescue trả version `1.0.0`, giải nén patch website vào repository Vinh Quang. Không đụng `wrangler.jsonc`, `Base.astro`, WordPress Routing, chatbot, seed hay CMS. Giữ flag cứu hộ đã thiết lập và deploy môi trường demo đã được phép.
 
-## 4. Kiến trúc và bảo mật
+```powershell
+pnpm run typecheck
+pnpm run deploy
+```
 
-- `worker/index.mjs`: Hono router + static assets. API cùng origin. `worker/api.mjs`: xử lý API, kiểm tra quyền và nghiệp vụ. `worker/core.mjs`: validate, hash, transition, bounded JSON.
-- `src/CustomerRescue.jsx`: React island dùng chung với website Vinh Quang; `src/Dashboard.jsx`: giao diện điều phối; `src/shared.jsx`: Leaflet, helper API, polling; `src/rescue.css` scoped, `src/dashboard.css` chỉ dùng worker mới. Dùng CSS trực tiếp để kiểm soát bố cục mẫu, Hono ESM và SQL D1 chuẩn thay vì Drizzle để giữ câu lệnh atomic dễ kiểm chứng. Không thay đổi kiến trúc hai Worker đã thống nhất.
-- `migrations/0001_core.sql`: staff_users, sessions, rescue_teams, rescue_requests, rescue_status_history, audit_logs, rate_limits. Trạng thái và history cập nhật cùng trigger SQLite; version optimistic locking; không cấp cùng một đội cho hai yêu cầu đang xử lý. Pending -> accepted -> on_the_way -> arrived -> completed. Staff có thể hủy pending/accepted. Tạo đội và tài khoản bằng UI; không seed số liệu giả.
-- Bootstrap admin dùng secret, thành viên băm scrypt; token phiên 256 bit băm SHA-256, cookie HttpOnly/SameSite/Secure trên HTTPS, 8 giờ. Đổi secret quản trị hoặc vô hiệu hóa tài khoản thu hồi phiên tương ứng. Admin quản lý tài khoản/đội; dispatcher điều phối, xem dữ liệu phục vụ nghiệp vụ. Không hiển thị password hash hoặc tracking hash.
-- Customer gửi token ngẫu nhiên để theo dõi và retry idempotent trong phiên form. DB chỉ lưu hash token. API tracking trả trạng thái/đội/ETA/lịch sử, không trả phone/GPS của khách. Origin + JSON + size cap + rate limit; IP/phone rate limit dùng HMAC. Không ghi log payload. Số điện thoại, địa chỉ, tọa độ thật nằm trong D1 có giới hạn truy cập (không mã hóa trường ở application layer).
-- Service Binding cho website chính: proxy chỉ forward 4 route khách hàng, dùng secret riêng ở server hai bên, không forward cookie staff hay request headers tùy ý.
-- `DEMO_MODE=true` cho phép khách thử ở worker riêng. `DEMO_MODE=false` yêu cầu proxy secret, Turnstile site/secret và hotline cấu hình; không bật cho khách thật ở giai đoạn 1. Trước khi live cần chính sách retention/xóa dữ liệu, xác thực hotline/đội trực, chống spam và cấu hình Turnstile theo hostname thực tế, QA browser end-to-end, quy trình vận hành và quyền riêng tư. Không mô phỏng ETA/vị trí xe cứu hộ như dữ liệu thật; chỉ ETA nhập tay.
+Không chạy migration cứu hộ tại project Vinh Quang. Backend phải nâng cấp trước frontend để các API mới tồn tại. Website cũ vẫn dùng API giai đoạn 1 tương thích với backend mới sau migration. Nếu rollback backend, giữ schema mới và rollback frontend trước.
 
-## 5. Kết quả kiểm tra tại môi trường đóng gói
+## Các tính năng
 
-`node --test tests/*.test.mjs`: 11/11 PASS. Test gọi HTTP Request/Response handler thật với SQLite in-memory giả lập D1, gồm validation, login/RBAC, retry, tracking token, flow 5 trạng thái, version conflict, đội bận, hủy, logout, rate limit và chặn chế độ live khi thiếu cấu hình. Log ở `tests/verification.txt`. Cú pháp 4 file JSX và proxy TypeScript qua TypeScript transpiler. Registry npm không truy cập được tại môi trường đóng gói nên không chạy được `vite build`, `wrangler dev`, browser UI hay Cloudflare deploy tại đây. Không có link demo đã deploy. Thực hiện mục 1–3 để xác nhận trên máy thật.
+| Chức năng | Hành vi |
+|---|---|
+| Ảnh sự cố | JPEG/PNG/WebP đầu vào <=12 MB, nén qua canvas thành JPEG <=600 KiB. Gửi yêu cầu trước, upload ảnh riêng; lỗi ảnh không làm mất yêu cầu. Mỗi yêu cầu một ảnh, retry không ghi đè. R2 private, staff có phiên mới đọc được. |
+| Âm báo | Nhân viên bấm Bật âm báo để cấp quyền Web Audio; chỉ phát khi có yêu cầu pending mới trong mẫu Dashboard, không phát lặp qua mỗi polling. Không phải push notification khi đóng Dashboard. |
+| Điều phối thông minh | Admin cập nhật tọa độ thực tế đội; chỉ gợi ý đội hoạt động, không bận, vị trí trong 8 giờ. Khoảng cách đường chim bay; nhân viên quyết định, không tự phân công. Không phải GPS trực tiếp của xe cứu hộ. |
+| SLA | Cảnh báo pending từ ngưỡng 5 phút (cấu hình 1–60). Nút đưa tới yêu cầu chờ lâu nhất trong danh sách tải về. |
+| GPS | High accuracy, chọn mẫu tốt nhất tối đa 12 giây, dừng khi sai số <=50 m, khi kéo ghim, đóng popup hoặc gửi thành công. Sai số >100 m được cảnh báo. Không tự xác nhận địa chỉ hoặc giả tọa độ. |
+| Tracking | Mã yêu cầu và token owner như cũ. Link mới chỉ đọc 24 giờ, token ngẫu nhiên băm SHA-256, nằm trong fragment URL và được xóa khi widget xử lý; chỉ xem tiến độ, không đọc tọa độ/phone khách, không hủy/gửi ảnh/đánh giá, không lộ số đội qua API share. Chỉ chia sẻ với người tin cậy. |
+| Đánh giá | Sau completed, chủ yêu cầu gửi một đánh giá 1–5 sao và góp ý <=500 ký tự. Dashboard xem kết quả. |
+| Báo cáo | 7/30/90 ngày theo ngày tạo yêu cầu giờ Việt Nam, số hoàn thành/hủy, phản hồi TB, % SLA trong nhóm đã tiếp nhận, phân bố sự cố, đánh giá, biểu đồ theo ngày có dữ liệu và CSV số lượng theo ngày (không PII). |
+| Ngôn ngữ | Widget VI/EN, nhãn, timeline, lỗi phổ biến, map UI. Dashboard nội bộ tiếng Việt. Website hiện chỉ cấu hình vi; không tự thêm locale cho CMS. |
+| Hotline | Dùng số `HOTLINE` đã được xác minh, lưu session sau khi tải cấu hình; có thể truyền hotline công khai tĩnh ngay cả khi backend chưa kết nối bằng biến build `PUBLIC_RESCUE_HOTLINE` (Astro) hoặc `VITE_RESCUE_HOTLINE` (Vite). Không dùng số giả. |
+| Bảo mật | Origin, Service Binding secret, anti-spam/Turnstile live, rate limit, bounded JSON, RBAC, session HttpOnly, version locking và private media; endpoint mở rộng giữ nguyên quyền owner/staff. |
 
-## 6. Phạm vi giai đoạn 2
+Demo không điều phối cứu hộ thật. ETA do nhân viên nhập, không đo đường bộ. Không hứa GPS chính xác tuyệt đối; phải xác nhận ghim. Không bật `DEMO_MODE=false` cho khách thật trước khi hotline, nhân sự trực, Turnstile và privacy/retention được phê duyệt. Đặt lifecycle ảnh R2 theo chính sách công ty (ví dụ 30 ngày nếu được phê duyệt); ảnh hết hạn hiển thị không khả dụng, dữ liệu D1 không tự bị xóa. Bộ kiểm tra ảnh phía server kiểm tra kích thước/base64/JPEG signature; không có quét malware hoặc giải mã JPEG hoàn chỉnh trên Worker. Không tải ảnh nhạy cảm không cần thiết. Không dùng OSM public tile như dịch vụ không giới hạn; theo https://operations.osmfoundation.org/policies/tiles/ và dùng nhà cung cấp phù hợp khi vận hành thật.
 
-Upload ảnh sự cố private R2, thông báo âm thanh, giám sát phản hồi, gợi ý đội gần nhất (vị trí đội thực), tracking link an toàn, đa ngôn ngữ, feedback, báo cáo nâng cao, chính sách lưu giữ, bảo mật/Turnstile và E2E nghiệm thu. Hotline và ETA chỉ hiển thị khi đã có cấu hình/thông tin thật. Logo Dashboard hiện là chữ thương hiệu + biểu tượng xe vector tự vẽ; dùng logo thương hiệu chính thức ở giai đoạn hoàn thiện khi cung cấp asset. Vị trí nút cứu hộ bên trái để không chồng lên chatbot sẵn có.
+## QA/QC
+
+22/22 test Node + SQLite adapter PASS trong môi trường tạo patch (11 hồi quy và 11 mới). R2 kiểm thử thông qua adapter in-memory mô phỏng, không phải bucket Cloudflare thật. Kiểm tra cú pháp JSX/TS, mock render trạng thái trống/login/đánh giá và mock proxy route/secret/body cap cũng PASS. Npm registry không truy cập được ở môi trường tạo patch nên chưa chạy được Vite/Astro build hoặc Cloudflare deploy v1.0 thực. Không đánh đồng kết quả code test với nghiệm thu Production.
+
+Kiểm thử demo trên máy của bạn: tạo đội + tọa độ thực tế demo, bật âm báo, gửi yêu cầu + ảnh từ website, xem yêu cầu/ảnh trên Dashboard, gợi ý đội, cập nhật các trạng thái, mở link chỉ đọc ở cửa sổ ẩn danh, gửi đánh giá, báo cáo và CSV. Thử GPS từ chối, kéo ghim, sai số cao, 360x800 và 1440x900. Kiểm tra trực tiếp API ảnh không có session trả 401; link chỉ đọc không hủy được. Tất cả dữ liệu phải là demo, không gọi số thật. Dùng Auto Web Testing cho UI/responsive/SEO công khai; không dùng scan thông thường để tạo yêu cầu hoặc truy cập staff login, cần E2E riêng.
+
+Script tùy chọn `scripts/e2e-demo.mjs` chạy với Playwright của Auto Web Testing đã cài, chỉ cho phép demo. Nó tạo đội và yêu cầu test thật trong database demo, không xóa sau test. Cấu hình PowerShell:
+
+```powershell
+$env:PLAYWRIGHT_ROOT = 'D:\PAT\auto-web-testing-v0.1'
+$env:SR_E2E_ALLOW_DEMO = '1'
+$env:SR_STAFF_URL = 'https://vinhquang-smart-rescue.chungg02.workers.dev'
+$env:SR_CUSTOMER_URL = 'https://vinhquang.chungg02.workers.dev'
+$env:SR_E2E_PASSWORD = Read-Host 'Mật khẩu admin demo'
+node scripts/e2e-demo.mjs
+Remove-Item Env:SR_E2E_PASSWORD
+```
+
+Script đã được kiểm tra cú pháp, chưa được chạy browser E2E thực tại môi trường đóng gói. Nếu muốn chỉ test Local thì dùng hai URL `http://localhost:8788` (bỏ SR_CUSTOMER_URL hoặc đặt cùng SR_STAFF_URL). Dùng Playwright Chromium đã cài; không chạy trên hệ thống nhận cứu hộ thật.
