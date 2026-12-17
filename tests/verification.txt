@@ -1,0 +1,78 @@
+TAP version 13
+# (node:1029) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: validation rejects missing consent, fake coordinates, invalid phone
+ok 1 - validation rejects missing consent, fake coordinates, invalid phone
+  ---
+  duration_ms: 3.351325
+  type: 'test'
+  ...
+# Subtest: password hash is salted and verifiable
+ok 2 - password hash is salted and verifiable
+  ---
+  duration_ms: 180.754118
+  type: 'test'
+  ...
+# Subtest: staff endpoints require authentication and reject cross-origin writes
+ok 3 - staff endpoints require authentication and reject cross-origin writes
+  ---
+  duration_ms: 25.666855
+  type: 'test'
+  ...
+# Subtest: create request, retry, private tracking, no raw token persisted
+ok 4 - create request, retry, private tracking, no raw token persisted
+  ---
+  duration_ms: 10.264579
+  type: 'test'
+  ...
+# Subtest: end-to-end: staff receives, accepts, dispatches, arrives, completes; customer observes history
+ok 5 - end-to-end: staff receives, accepts, dispatches, arrives, completes; customer observes history
+  ---
+  duration_ms: 13.895899
+  type: 'test'
+  ...
+# Subtest: version conflicts and no double assignment to busy team
+ok 6 - version conflicts and no double assignment to busy team
+  ---
+  duration_ms: 6.467111
+  type: 'test'
+  ...
+# Subtest: customer cancels own pending request only
+ok 7 - customer cancels own pending request only
+  ---
+  duration_ms: 3.580484
+  type: 'test'
+  ...
+# Subtest: dispatcher cannot manage staff, deactivation revokes sessions
+ok 8 - dispatcher cannot manage staff, deactivation revokes sessions
+  ---
+  duration_ms: 81.212586
+  type: 'test'
+  ...
+# Subtest: logout and rotating bootstrap password revoke session
+ok 9 - logout and rotating bootstrap password revoke session
+  ---
+  duration_ms: 3.78689
+  type: 'test'
+  ...
+# Subtest: rate limit prevents repeated customer submissions for same phone
+ok 10 - rate limit prevents repeated customer submissions for same phone
+  ---
+  duration_ms: 5.484213
+  type: 'test'
+  ...
+# Subtest: production denies direct access and fails closed without anti-spam config
+ok 11 - production denies direct access and fails closed without anti-spam config
+  ---
+  duration_ms: 1.659002
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 429.216035

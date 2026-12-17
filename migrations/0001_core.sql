@@ -1,0 +1,16 @@
+CREATE TABLE staff_users(id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','dispatcher')), password_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1 CHECK(active IN(0,1)), created_at INTEGER NOT NULL);
+CREATE TABLE sessions(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL);
+CREATE INDEX sessions_user ON sessions(user_id);
+CREATE TABLE rescue_teams(id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1 CHECK(active IN(0,1)), created_at INTEGER NOT NULL);
+CREATE TABLE rescue_requests(id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, tracking_hash TEXT NOT NULL UNIQUE, payload_hash TEXT NOT NULL, ip_hash TEXT NOT NULL, phone_hash TEXT NOT NULL, phone TEXT NOT NULL, latitude REAL NOT NULL CHECK(latitude BETWEEN -90 AND 90), longitude REAL NOT NULL CHECK(longitude BETWEEN -180 AND 180), accuracy REAL, address TEXT NOT NULL, issue TEXT NOT NULL CHECK(issue IN('no_start','flat_tire','breakdown','accident','other')), description TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN('pending','accepted','on_the_way','arrived','completed','cancelled')), team_id TEXT REFERENCES rescue_teams(id), assigned_by TEXT, eta_minutes INTEGER CHECK(eta_minutes BETWEEN 1 AND 240), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, accepted_at INTEGER, completed_at INTEGER, version INTEGER NOT NULL DEFAULT 1, last_actor TEXT NOT NULL, last_note TEXT NOT NULL DEFAULT '', consent_at INTEGER NOT NULL);
+CREATE INDEX rescue_status ON rescue_requests(status,updated_at DESC);
+CREATE INDEX rescue_created ON rescue_requests(created_at DESC);
+CREATE INDEX rescue_ip ON rescue_requests(ip_hash,created_at);
+CREATE INDEX rescue_phone ON rescue_requests(phone_hash,created_at);
+CREATE INDEX rescue_team ON rescue_requests(team_id,status);
+CREATE TABLE rescue_status_history(id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL REFERENCES rescue_requests(id), status TEXT NOT NULL, actor TEXT NOT NULL, note TEXT NOT NULL, created_at INTEGER NOT NULL, version INTEGER NOT NULL, UNIQUE(request_id,version));
+CREATE INDEX history_request ON rescue_status_history(request_id,version);
+CREATE TABLE audit_logs(id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL, resource_id TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE rate_limits(key TEXT PRIMARY KEY, window INTEGER NOT NULL, count INTEGER NOT NULL);
+CREATE TRIGGER rescue_create_history AFTER INSERT ON rescue_requests BEGIN INSERT INTO rescue_status_history(request_id,status,actor,note,created_at,version) VALUES(NEW.id,NEW.status,NEW.last_actor,NEW.last_note,NEW.updated_at,NEW.version); END;
+CREATE TRIGGER rescue_update_history AFTER UPDATE OF version ON rescue_requests WHEN NEW.version > OLD.version BEGIN INSERT INTO rescue_status_history(request_id,status,actor,note,created_at,version) VALUES(NEW.id,NEW.status,NEW.last_actor,NEW.last_note,NEW.updated_at,NEW.version); INSERT INTO audit_logs(actor,action,resource_id,created_at) VALUES(NEW.last_actor,'rescue.update',NEW.id,NEW.updated_at); END;
