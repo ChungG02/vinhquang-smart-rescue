@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {dailySeries,chartScale,issueSeries} from '../src/report-data.mjs';
+const start=Date.parse('2026-12-11T00:00:00+07:00');
+test('seven days include zero days and use Vietnamese calendar',()=>{const a=dailySeries({days:7,start,daily:[{day:'2026-12-17',count:1,completed:1}]});assert.equal(a.length,7);assert.equal(a[0].day,'2026-12-11');assert.equal(a[0].count,0);assert.equal(a[6].day,'2026-12-17');assert.equal(a[6].weekday,'T5');assert.equal(a[6].count,1);});
+test('30 and 90 day windows preserve all dates across year boundary',()=>{for(const days of [30,90]){const a=dailySeries({days,start,daily:[]});assert.equal(a.length,days);assert.ok(a.every(r=>r.count===0));assert.equal(new Set(a.map(r=>r.day)).size,days);assert.ok(a.at(-1).day.startsWith('2027'));}});
+test('scale for empty, one and large count uses integer ticks',()=>{for(const n of [0,1,4,18,103,10000]){const s=chartScale([{count:n}]);assert.ok(s.max>=n&&s.max>0);assert.ok(s.ticks.every(Number.isInteger));assert.equal(s.ticks.at(-1),0);}});
+test('single issue is a full circle with four zero categories',()=>{const r=issueSeries([{issue:'breakdown',count:1}]);assert.equal(r.total,1);assert.equal(r.items.length,5);assert.equal(r.items.find(x=>x.issue==='breakdown').fraction,1);assert.equal(r.items.filter(x=>x.count===0).length,4);});
+test('multiple categories preserve counts, colors, ratios and offsets',()=>{const r=issueSeries([{issue:'no_start',count:3},{issue:'accident',count:2},{issue:'other',count:5}]);assert.equal(r.total,10);assert.ok(Math.abs(r.items.reduce((sum,x)=>sum+x.fraction,0)-1)<1e-9);assert.equal(r.items.at(-1).offset,.5);assert.equal(new Set(r.items.map(x=>x.color)).size,5);});
+test('empty categories return no invented values',()=>{const r=issueSeries([]);assert.equal(r.total,0);assert.ok(r.items.every(x=>x.count===0&&x.fraction===0&&x.offset===0));});
